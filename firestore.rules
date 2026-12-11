@@ -1,0 +1,261 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'xp', 'level', 'completedCount', 'targetBand', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoUrl', 'xp', 'level', 'completedCount', 'targetBand', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isNonEmptyString(data.displayName, 100)
+        && (!data.keys().hasAny(['photoUrl']) || isBoundedString(data.photoUrl, 500))
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 100000
+        && data.targetBand is number && data.targetBand >= 4.0 && data.targetBand <= 9.0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWritingSession(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'taskType', 'topicCategory', 'promptTitle', 'promptText',
+          'chartType', 'outline', 'currentStep', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'taskType', 'topicCategory', 'promptTitle', 'promptText',
+          'chartType', 'chartTitle', 'chartUnit', 'chartLabels',
+          'chartSeriesAName', 'chartSeriesAValues', 'chartSeriesBName', 'chartSeriesBValues',
+          'outline', 'vietnameseDraft', 'enhancedVietnamese', 'enhancementExplanation',
+          'estimatedBandBefore', 'estimatedBandAfter',
+          'sentencesVi', 'translationsEn', 'feedbackSummary',
+          'currentStep', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.taskType in ['task1', 'task2']
+        && isNonEmptyString(data.topicCategory, 80)
+        && isNonEmptyString(data.promptTitle, 200)
+        && isNonEmptyString(data.promptText, 3000)
+        && data.chartType in ['none', 'bar', 'line', 'pie', 'table']
+        && (!data.keys().hasAny(['chartTitle']) || isBoundedString(data.chartTitle, 200))
+        && (!data.keys().hasAny(['chartUnit']) || isBoundedString(data.chartUnit, 60))
+        && (!data.keys().hasAny(['chartLabels']) || (
+          data.chartLabels is list && data.chartLabels.size() <= 12 &&
+          (data.chartLabels.size() == 0 || isBoundedString(data.chartLabels[0], 60))
+        ))
+        && (!data.keys().hasAny(['chartSeriesAName']) || isBoundedString(data.chartSeriesAName, 80))
+        && (!data.keys().hasAny(['chartSeriesAValues']) || (
+          data.chartSeriesAValues is list && data.chartSeriesAValues.size() <= 12 &&
+          (data.chartSeriesAValues.size() == 0 || data.chartSeriesAValues[0] is number)
+        ))
+        && (!data.keys().hasAny(['chartSeriesBName']) || isBoundedString(data.chartSeriesBName, 80))
+        && (!data.keys().hasAny(['chartSeriesBValues']) || (
+          data.chartSeriesBValues is list && data.chartSeriesBValues.size() <= 12 &&
+          (data.chartSeriesBValues.size() == 0 || data.chartSeriesBValues[0] is number)
+        ))
+        && data.outline is list && data.outline.size() <= 15
+        && (data.outline.size() == 0 || isBoundedString(data.outline[0], 500))
+        && (!data.keys().hasAny(['vietnameseDraft']) || isBoundedString(data.vietnameseDraft, 8000))
+        && (!data.keys().hasAny(['enhancedVietnamese']) || isBoundedString(data.enhancedVietnamese, 10000))
+        && (!data.keys().hasAny(['enhancementExplanation']) || isBoundedString(data.enhancementExplanation, 6000))
+        && (!data.keys().hasAny(['estimatedBandBefore']) || (data.estimatedBandBefore is number && data.estimatedBandBefore >= 0 && data.estimatedBandBefore <= 9.0))
+        && (!data.keys().hasAny(['estimatedBandAfter']) || (data.estimatedBandAfter is number && data.estimatedBandAfter >= 0 && data.estimatedBandAfter <= 9.0))
+        && (!data.keys().hasAny(['sentencesVi']) || (
+          data.sentencesVi is list && data.sentencesVi.size() <= 40 &&
+          (data.sentencesVi.size() == 0 || isBoundedString(data.sentencesVi[0], 1000))
+        ))
+        && (!data.keys().hasAny(['translationsEn']) || (
+          data.translationsEn is list && data.translationsEn.size() <= 40 &&
+          (data.translationsEn.size() == 0 || isBoundedString(data.translationsEn[0], 1000))
+        ))
+        && (!data.keys().hasAny(['feedbackSummary']) || isBoundedString(data.feedbackSummary, 8000))
+        && data.currentStep is int && data.currentStep >= 1 && data.currentStep <= 5
+        && data.status in ['in_progress', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMistakeItem(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'sessionId', 'taskType', 'category', 'subTopic',
+          'vietnameseSource', 'userAttempt', 'correctedEnglish', 'explanationVi',
+          'occurrenceCount', 'masteryStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'sessionId', 'taskType', 'category', 'subTopic',
+          'vietnameseSource', 'userAttempt', 'correctedEnglish', 'explanationVi',
+          'occurrenceCount', 'masteryStatus', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.sessionId)
+        && data.taskType in ['task1', 'task2']
+        && isNonEmptyString(data.category, 80)
+        && isNonEmptyString(data.subTopic, 120)
+        && isNonEmptyString(data.vietnameseSource, 1000)
+        && isNonEmptyString(data.userAttempt, 1000)
+        && isNonEmptyString(data.correctedEnglish, 1000)
+        && isNonEmptyString(data.explanationVi, 2000)
+        && data.occurrenceCount is int && data.occurrenceCount >= 1 && data.occurrenceCount <= 10000
+        && data.masteryStatus in ['needs_review', 'mastered']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasOwnerProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update target band or profile info
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'targetBand', 'updatedAt'])
+          ||
+          // Action: Award XP / Level / Quest completion
+          incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'level', 'completedCount', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      match /writingSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidWritingSession(incoming(), userId)
+          && incoming().status == 'in_progress'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerProfile(userId);
+        allow update: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && existing().status != 'completed'
+          && isValidWritingSession(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().taskType == existing().taskType
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Navigate between quest steps
+            incoming().diff(existing()).affectedKeys().hasOnly(['currentStep', 'updatedAt'])
+            ||
+            // Action: Save Vietnamese draft & progress to step 2/3
+            incoming().diff(existing()).affectedKeys().hasOnly(['vietnameseDraft', 'currentStep', 'updatedAt'])
+            ||
+            // Action: Save AI enhancement (Step 3) & sentence list (Step 4)
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'vietnameseDraft', 'enhancedVietnamese', 'enhancementExplanation',
+              'estimatedBandBefore', 'estimatedBandAfter', 'sentencesVi', 'translationsEn',
+              'currentStep', 'updatedAt'
+            ])
+            ||
+            // Action: Save English sentence translations (Step 4)
+            incoming().diff(existing()).affectedKeys().hasOnly(['translationsEn', 'currentStep', 'updatedAt'])
+            ||
+            // Action: Complete quest with Step 5 feedback (Terminal transition)
+            (
+              incoming().status == 'completed'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'translationsEn', 'feedbackSummary', 'currentStep', 'status', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      match /mistakes/{mistakeId} {
+        allow get: if isValidId(userId) && isValidId(mistakeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(mistakeId)
+          && isOwner(userId)
+          && isValidMistakeItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasOwnerProfile(userId)
+          && exists(/databases/$(database)/documents/users/$(userId)/writingSessions/$(incoming().sessionId));
+        allow update: if isValidId(userId)
+          && isValidId(mistakeId)
+          && isOwner(userId)
+          && isValidMistakeItem(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().sessionId == existing().sessionId
+          && incoming().taskType == existing().taskType
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Toggle review mastery status
+            incoming().diff(existing()).affectedKeys().hasOnly(['masteryStatus', 'updatedAt'])
+            ||
+            // Action: Increment recurring mistake count & refresh example
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'occurrenceCount', 'vietnameseSource', 'userAttempt', 'correctedEnglish', 'explanationVi', 'masteryStatus', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(mistakeId) && isOwner(userId);
+      }
+    }
+  }
+}

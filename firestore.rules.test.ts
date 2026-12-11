@@ -1,0 +1,96 @@
+/**
+ * Security Rule Verification Suite for Arcana IELTS (Dirty Dozen Payloads)
+ * Documents expected PERMISSION_DENIED outcomes for adversarial payloads.
+ */
+export const dirtyDozenPayloads = [
+  {
+    name: '1. Unauthenticated read/write on /users/userA',
+    auth: null,
+    path: '/users/userA',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Unverified email write on /users/userA',
+    auth: { uid: 'userA', token: { email_verified: false } },
+    path: '/users/userA',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Cross-user profile read by userB on /users/userA',
+    auth: { uid: 'userB', token: { email_verified: true } },
+    path: '/users/userA',
+    operation: 'get',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. User directory list scraping on /users',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    path: '/users',
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Identity spoofing uid != auth.uid',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    path: '/users/userA',
+    operation: 'create',
+    payload: { uid: 'userB', displayName: 'Hacker' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Shadow ghost field injection (isAdmin: true)',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    path: '/users/userA',
+    operation: 'create',
+    payload: { uid: 'userA', displayName: 'A', xp: 0, level: 1, completedCount: 0, targetBand: 7, isAdmin: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. ID poisoning with invalid characters',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    path: '/users/userA/writingSessions/bad$id',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. Client timestamp forgery on createdAt',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    path: '/users/userA/writingSessions/sess1',
+    operation: 'create',
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. Orphaned mistake record referencing nonexistent sessionId',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    path: '/users/userA/mistakes/m1',
+    operation: 'create',
+    payload: { sessionId: 'nonexistentSession' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Terminal state bypass on completed writing session',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    path: '/users/userA/writingSessions/completedSess',
+    operation: 'update',
+    payload: { vietnameseDraft: 'tampered', status: 'in_progress' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Value poisoning negative XP on /users/userA',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    path: '/users/userA',
+    operation: 'update',
+    payload: { xp: -500 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Cross-user subcollection list on /users/userA/mistakes',
+    auth: { uid: 'userB', token: { email_verified: true } },
+    path: '/users/userA/mistakes',
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+  },
+];

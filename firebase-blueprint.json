@@ -1,0 +1,271 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner RPG profile and IELTS progression stats",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching document ID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner display name",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional avatar URL",
+          "maxLength": 500
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Experience points earned from quests and reviews"
+        },
+        "level": {
+          "type": "integer",
+          "description": "Current Adventure Rank / Learner Level"
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Total completed IELTS Writing quests"
+        },
+        "targetBand": {
+          "type": "number",
+          "description": "Learner target IELTS band score (4.0 to 9.0)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "xp", "level", "completedCount", "targetBand", "createdAt", "updatedAt"]
+    },
+    "WritingSession": {
+      "title": "WritingSession",
+      "description": "5-step IELTS Writing Task 1 or Task 2 learning quest",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskType": {
+          "type": "string",
+          "enum": ["task1", "task2"]
+        },
+        "topicCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "promptTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "promptText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "chartType": {
+          "type": "string",
+          "enum": ["none", "bar", "line", "pie", "table"]
+        },
+        "chartTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "chartUnit": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "chartLabels": {
+          "type": "array"
+        },
+        "chartSeriesAName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "chartSeriesAValues": {
+          "type": "array"
+        },
+        "chartSeriesBName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "chartSeriesBValues": {
+          "type": "array"
+        },
+        "outline": {
+          "type": "array"
+        },
+        "vietnameseDraft": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "enhancedVietnamese": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "enhancementExplanation": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "estimatedBandBefore": {
+          "type": "number"
+        },
+        "estimatedBandAfter": {
+          "type": "number"
+        },
+        "sentencesVi": {
+          "type": "array"
+        },
+        "translationsEn": {
+          "type": "array"
+        },
+        "feedbackSummary": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "currentStep": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "taskType",
+        "topicCategory",
+        "promptTitle",
+        "promptText",
+        "chartType",
+        "outline",
+        "currentStep",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MistakeItem": {
+      "title": "MistakeItem",
+      "description": "Recurring grammar, vocabulary, or coherence mistake saved for Homepage review",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskType": {
+          "type": "string",
+          "enum": ["task1", "task2"]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "subTopic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "vietnameseSource": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "userAttempt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "correctedEnglish": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "explanationVi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "occurrenceCount": {
+          "type": "integer"
+        },
+        "masteryStatus": {
+          "type": "string",
+          "enum": ["needs_review", "mastered"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "sessionId",
+        "taskType",
+        "category",
+        "subTopic",
+        "vietnameseSource",
+        "userAttempt",
+        "correctedEnglish",
+        "explanationVi",
+        "occurrenceCount",
+        "masteryStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Learner RPG profile and stats, isolated to owner"
+    },
+    "/users/{userId}/writingSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/WritingSession" },
+      "description": "User's 5-step IELTS Writing sessions"
+    },
+    "/users/{userId}/mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/MistakeItem" },
+      "description": "Recurring knowledge mistakes saved for Homepage review"
+    }
+  }
+}

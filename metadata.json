@@ -1,0 +1,8 @@
+{
+  "name": "Arcana IELTS",
+  "description": "Nền tảng tự học IELTS phong cách game nhập vai với lộ trình luyện Writing 5 bước cùng AI và Kho Ôn Tập Lỗi Sai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
